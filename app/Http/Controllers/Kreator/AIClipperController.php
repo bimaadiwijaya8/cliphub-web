@@ -711,13 +711,13 @@ class AIClipperController extends Controller
 
     private function ytDlpCommand(): string
     {
-        $envPath = env('YTDLP_BIN_PATH');
+        $envPath = $this->resolveConfiguredPath(env('YTDLP_BIN_PATH'));
 
         if ($envPath && file_exists($envPath)) {
             return escapeshellarg($envPath);
         }
 
-        $wingetPath = getenv('LOCALAPPDATA') . '\\Microsoft\\WinGet\\Links\\yt-dlp.exe';
+        $wingetPath = $this->resolveConfiguredPath(getenv('LOCALAPPDATA') . '\\Microsoft\\WinGet\\Links\\yt-dlp.exe');
         if ($wingetPath && file_exists($wingetPath)) {
             return escapeshellarg($wingetPath);
         }
@@ -732,13 +732,13 @@ class AIClipperController extends Controller
 
     private function ffmpegPath(): string
     {
-        $envPath = env('FFMPEG_BIN_PATH');
+        $envPath = $this->resolveConfiguredPath(env('FFMPEG_BIN_PATH'));
 
         if ($envPath && file_exists($envPath)) {
             return $envPath;
         }
 
-        $wingetPath = getenv('LOCALAPPDATA') . '\\Microsoft\\WinGet\\Links\\ffmpeg.exe';
+        $wingetPath = $this->resolveConfiguredPath(getenv('LOCALAPPDATA') . '\\Microsoft\\WinGet\\Links\\ffmpeg.exe');
         if ($wingetPath && file_exists($wingetPath)) {
             return $wingetPath;
         }
@@ -760,6 +760,27 @@ class AIClipperController extends Controller
         }
 
         return 'python';
+    }
+
+    private function resolveConfiguredPath(?string $path): ?string
+    {
+        $path = trim((string) $path);
+
+        if ($path === '') {
+            return null;
+        }
+
+        $normalizedPath = trim($path, "\"'");
+
+        if (str_starts_with($normalizedPath, '.\\') || str_starts_with($normalizedPath, './')) {
+            return base_path(substr($normalizedPath, 2));
+        }
+
+        if (!preg_match('/^[A-Za-z]:[\\\/]/', $normalizedPath) && !str_starts_with($normalizedPath, '\\')) {
+            return base_path($normalizedPath);
+        }
+
+        return $normalizedPath;
     }
 
     /**
